@@ -1,0 +1,36 @@
+# Visual Studio workspace and per-user files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build and restore outputs
+**/bin/
+**/obj/
+**/.dotnet-home/
+TestResults/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# Local secrets and environment overrides
+.env
+.env.*
+!*.env.example
+appsettings.Local.json
+
+# Duplicate image copies kept at the workspace root; project assets are in Resources/
+/c_sy.png
+/capsule.png
+/fac.png
+/icon.ico
+/other.png
+/par500mg.png
+/syrup.png
+/tablet.png
+/vc.png
