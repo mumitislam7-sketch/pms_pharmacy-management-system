@@ -124,7 +124,8 @@ namespace PharmacyApp.UI
                 {
                     ValidationResult result = await Task.Run(() => orders.Checkout(customerId, CartState.ToCartLines(),
                         trackingBox.Text.Trim().ToUpperInvariant(), address.AddressId == 0 ? (int?)null : address.AddressId, address.House, address.Phone, address.Road,
-                        address.District, address.UpazilaPourashava, address.LocationDetails, payment.SelectedMethod));
+                        address.District, address.UpazilaPourashava, address.LocationDetails, payment.SelectedMethod,
+                        payment.DeliveryCharge));
                     Ui.ShowResult(bannerPanel, bannerLabel, result);
                     if (result.IsValid) { CartState.Clear(); shell.UpdateCartBadge(); shell.ShowToast(result.Message); }
                 }

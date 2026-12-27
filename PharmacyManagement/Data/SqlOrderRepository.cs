@@ -9,10 +9,10 @@ namespace PharmacyManagement.Data
     public class SqlOrderRepository
     {
         public ValidationResult Checkout(int customerId, List<CartLine> cart, string tracking,
-            int? savedAddressId, string house, string phone, string road, string district, string upazila, string location, string paymentMethod)
+            int? savedAddressId, string house, string phone, string road, string district, string upazila, string location, string paymentMethod, decimal deliveryCharge)
         {
             if(cart==null||cart.Count==0)return ValidationResult.Fail("Your cart is empty.");
-            if (!new[] { "Cash on delivery (COD)", "Card", "bKash", "Nagad" }.Contains(paymentMethod))
+            if (!new[] { "COD", "Card", "bKash", "Nagad", "Upay" }.Contains(paymentMethod))
                 return ValidationResult.Fail("Choose a valid payment method.");
             using(var c=SqlConnectionFactory.Create())
             {
@@ -31,7 +31,7 @@ namespace PharmacyManagement.Data
                     {
                         using (var q=c.CreateCommand()) { q.Transaction=t; q.CommandText=@"INSERT dbo.CustomerAddresses(CustomerId,House,PhoneNumber,Road,District,UpazilaPourashava,LocationDetails) VALUES(@customer,@house,@phone,@road,@district,@upazila,@location); SELECT CAST(SCOPE_IDENTITY() AS int);"; q.Parameters.Add("@customer",SqlDbType.Int).Value=customerId; q.Parameters.Add("@house",SqlDbType.NVarChar,80).Value=house.Trim(); q.Parameters.Add("@phone",SqlDbType.NVarChar,25).Value=phone.Trim(); q.Parameters.Add("@road",SqlDbType.NVarChar,120).Value=road.Trim(); q.Parameters.Add("@district",SqlDbType.NVarChar,80).Value=district.Trim(); q.Parameters.Add("@upazila",SqlDbType.NVarChar,100).Value=upazila.Trim(); q.Parameters.Add("@location",SqlDbType.NVarChar,200).Value=location.Trim(); addressId=(int)q.ExecuteScalar(); }
                     }
-                    decimal delivery=district.Trim().Equals("Dhaka",StringComparison.OrdinalIgnoreCase)?70m:120m;
+                    decimal delivery=deliveryCharge;
                     bool rx=false;decimal total=0;
                     foreach(var line in cart)
                     using(var q=c.CreateCommand())

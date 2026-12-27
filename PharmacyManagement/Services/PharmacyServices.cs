@@ -297,10 +297,10 @@ WHERE p.TrackingNumber=@tracking ORDER BY pi.PrescriptionItemId;";
     public class OrderService
     {
         public ValidationResult Checkout(int customerId, List<CartLine> cart, string trackingNumber,
-            int? savedAddressId, string house, string phone, string road, string district, string upazilaPourashava, string locationDetails, string paymentMethod)
+            int? savedAddressId, string house, string phone, string road, string district, string upazilaPourashava, string locationDetails, string paymentMethod, decimal deliveryCharge)
         {
             return new PharmacyManagement.Data.SqlOrderRepository().Checkout(customerId, cart, trackingNumber,
-                savedAddressId, house, phone, road, district, upazilaPourashava, locationDetails, paymentMethod);
+                savedAddressId, house, phone, road, district, upazilaPourashava, locationDetails, paymentMethod, deliveryCharge);
         }
 
         public List<Order> GetPendingRequests()
