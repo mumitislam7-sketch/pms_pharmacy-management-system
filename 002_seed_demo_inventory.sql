@@ -3,14 +3,14 @@ SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
 INSERT INTO dbo.Medicines
-    (Name, Strength, DosageForm, SellingPrice, IsPrescriptionRequired)
-SELECT v.Name, v.Strength, v.DosageForm, v.Price, v.RequiresPrescription
+    (Name, Strength, DosageForm, SellingPrice, IsAntibiotic, IsPrescriptionRequired)
+SELECT v.Name, v.Strength, v.DosageForm, v.Price, v.IsAntibiotic, v.IsAntibiotic
 FROM (VALUES
     (N'Paracetamol', N'500 mg', N'Tablet', 2.00, 0),
     (N'Cetirizine', N'10 mg', N'Tablet', 4.00, 0),
     (N'Amoxicillin', N'250 mg', N'Capsule', 8.00, 1),
     (N'Vitamin C', N'100 mg/5 mL', N'Syrup', 45.00, 0)
-) AS v(Name, Strength, DosageForm, Price, RequiresPrescription)
+) AS v(Name, Strength, DosageForm, Price, IsAntibiotic)
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.Medicines m
     WHERE m.Name = v.Name AND m.Strength = v.Strength AND m.DosageForm = v.DosageForm

@@ -5,7 +5,7 @@ BEGIN TRANSACTION;
 CREATE TABLE dbo.Customers (
     CustomerId int IDENTITY PRIMARY KEY,
     FullName nvarchar(120) NOT NULL,
-    Email nvarchar(254) NOT NULL UNIQUE,
+    Username nvarchar(254) NOT NULL UNIQUE,
     PasswordHash varbinary(256) NOT NULL,
     IsActive bit NOT NULL DEFAULT 1,
     CreatedAt datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME()
@@ -13,7 +13,7 @@ CREATE TABLE dbo.Customers (
 CREATE TABLE dbo.Pharmacists (
     PharmacistId int IDENTITY PRIMARY KEY,
     FullName nvarchar(120) NOT NULL,
-    Email nvarchar(254) NOT NULL UNIQUE,
+    Username nvarchar(254) NOT NULL UNIQUE,
     PasswordHash varbinary(256) NOT NULL,
     IsActive bit NOT NULL DEFAULT 1,
     CreatedAt datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME()
@@ -21,7 +21,7 @@ CREATE TABLE dbo.Pharmacists (
 CREATE TABLE dbo.Admin (
     AdminId tinyint PRIMARY KEY CHECK (AdminId = 1),
     FullName nvarchar(120) NOT NULL,
-    Email nvarchar(254) NOT NULL UNIQUE,
+    Username nvarchar(254) NOT NULL UNIQUE,
     PasswordHash varbinary(256) NOT NULL,
     CreatedAt datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME()
 );
@@ -32,6 +32,7 @@ CREATE TABLE dbo.Medicines (
     DosageForm nvarchar(60) NULL,
     Description nvarchar(500) NULL,
     SellingPrice decimal(10,2) NOT NULL CHECK (SellingPrice >= 0),
+    IsAntibiotic bit NOT NULL DEFAULT 0,
     IsPrescriptionRequired bit NOT NULL DEFAULT 0,
     IsActive bit NOT NULL DEFAULT 1,
     CreatedAt datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME()
