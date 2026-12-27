@@ -52,84 +52,87 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="CartPage.cs">
+    <Compile Include="..\..\UI\Customer\CartPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="CartPage.Designer.cs">
+    <Compile Include="..\..\UI\Customer\CartPage.Designer.cs">
       <DependentUpon>CartPage.cs</DependentUpon>
     </Compile>
-    <Compile Include="CustomerShell.cs">
+    <Compile Include="..\..\UI\Customer\CustomerShell.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="CustomerShell.Designer.cs">
+    <Compile Include="..\..\UI\Customer\CustomerShell.Designer.cs">
       <DependentUpon>CustomerShell.cs</DependentUpon>
     </Compile>
-    <Compile Include="LoginForm.cs">
+    <Compile Include="..\..\UI\Authentication\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="LoginForm.Designer.cs">
+    <Compile Include="..\..\UI\Authentication\LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="MedicineCard.cs">
+    <Compile Include="..\..\UI\Customer\MedicineCard.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="MedicineCard.Designer.cs">
+    <Compile Include="..\..\UI\Customer\MedicineCard.Designer.cs">
       <DependentUpon>MedicineCard.cs</DependentUpon>
     </Compile>
-    <Compile Include="OrdersPage.cs">
+    <Compile Include="..\..\UI\Customer\OrdersPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="OrdersPage.Designer.cs">
+    <Compile Include="..\..\UI\Customer\OrdersPage.Designer.cs">
       <DependentUpon>OrdersPage.cs</DependentUpon>
     </Compile>
-    <Compile Include="CartState.cs" />
-    <Compile Include="Confirm.cs" />
-    <Compile Include="Session.cs" />
-    <Compile Include="Theme.cs" />
-    <Compile Include="Ui.cs" />
-    <Compile Include="RequestsPage.cs">
+    <Compile Include="..\..\UI\Customer\CartState.cs" />
+    <Compile Include="..\..\UI\Common\Confirm.cs" />
+    <Compile Include="..\..\UI\Common\Session.cs" />
+    <Compile Include="..\..\UI\Common\Theme.cs" />
+    <Compile Include="..\..\UI\Common\Ui.cs" />
+    <Compile Include="..\..\UI\Pharmacist\RequestsPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="RequestsPage.Designer.cs">
+    <Compile Include="..\..\UI\Pharmacist\RequestsPage.Designer.cs">
       <DependentUpon>RequestsPage.cs</DependentUpon>
     </Compile>
-    <Compile Include="RejectForm.cs">
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\RejectForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="RejectForm.Designer.cs">
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\RejectForm.Designer.cs">
       <DependentUpon>RejectForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="PharmacistShell.cs">
+    <Compile Include="..\..\UI\Pharmacist\PharmacistShell.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="RegisterForm.cs">
+    <Compile Include="..\..\UI\Authentication\RegisterForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="RegisterForm.Designer.cs">
+    <Compile Include="..\..\UI\Authentication\RegisterForm.Designer.cs">
       <DependentUpon>RegisterForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="ShopPage.cs">
+    <Compile Include="..\..\UI\Customer\ShopPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="ShopPage.Designer.cs">
+    <Compile Include="..\..\UI\Customer\ShopPage.Designer.cs">
       <DependentUpon>ShopPage.cs</DependentUpon>
     </Compile>
-    <Compile Include="TrackerPage.cs">
+    <Compile Include="..\..\UI\Customer\TrackerPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="TrackerPage.Designer.cs">
+    <Compile Include="..\..\UI\Customer\TrackerPage.Designer.cs">
       <DependentUpon>TrackerPage.cs</DependentUpon>
     </Compile>
-    <EmbeddedResource Include="CustomerShell.resx">
+    <EmbeddedResource Include="..\..\UI\Customer\CustomerShell.resx">
       <DependentUpon>CustomerShell.cs</DependentUpon>
+      <LogicalName>PharmacyApp.UI.CustomerShell.resources</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="LoginForm.resx">
+    <EmbeddedResource Include="..\..\UI\Authentication\LoginForm.resx">
       <DependentUpon>LoginForm.cs</DependentUpon>
+      <LogicalName>PharmacyApp.UI.LoginForm.resources</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="MedicineCard.resx">
+    <EmbeddedResource Include="..\..\UI\Customer\MedicineCard.resx">
       <DependentUpon>MedicineCard.cs</DependentUpon>
+      <LogicalName>PharmacyApp.UI.MedicineCard.resources</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -140,11 +143,13 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <EmbeddedResource Include="RegisterForm.resx">
+    <EmbeddedResource Include="..\..\UI\Authentication\RegisterForm.resx">
       <DependentUpon>RegisterForm.cs</DependentUpon>
+      <LogicalName>PharmacyApp.UI.RegisterForm.resources</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="TrackerPage.resx">
+    <EmbeddedResource Include="..\..\UI\Customer\TrackerPage.resx">
       <DependentUpon>TrackerPage.cs</DependentUpon>
+      <LogicalName>PharmacyApp.UI.TrackerPage.resources</LogicalName>
     </EmbeddedResource>
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
@@ -165,6 +170,82 @@
       <Project>{b7e3c1a4-5d2f-4e8b-9a61-2c4f8d0e7b35}</Project>
       <Name>PharmacyApp.Core</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\MedicineForm.Designer.cs">
+      <DependentUpon>MedicineForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\MedicineForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Dialogs\MedicineForm.resx">
+      <DependentUpon>MedicineForm.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Dialogs.MedicineForm.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\RestockForm.Designer.cs">
+      <DependentUpon>RestockForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Dialogs\RestockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Dialogs\RestockForm.resx">
+      <DependentUpon>RestockForm.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Dialogs.RestockForm.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Forms\PharmacistShell.Designer.cs">
+      <DependentUpon>PharmacistShell.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Forms\PharmacistShell.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Forms\PharmacistShell.resx">
+      <DependentUpon>PharmacistShell.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Forms.PharmacistShell.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Pages\DashboardPage.Designer.cs">
+      <DependentUpon>DashboardPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Pages\DashboardPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Pages\DashboardPage.resx">
+      <DependentUpon>DashboardPage.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Pages.DashboardPage.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Pages\HistoryPage.Designer.cs">
+      <DependentUpon>HistoryPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Pages\HistoryPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Pages\HistoryPage.resx">
+      <DependentUpon>HistoryPage.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Pages.HistoryPage.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Pages\NewSalePage.Designer.cs">
+      <DependentUpon>NewSalePage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Pages\NewSalePage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Pages\NewSalePage.resx">
+      <DependentUpon>NewSalePage.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Pages.NewSalePage.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Pages\StockPage.Designer.cs">
+      <DependentUpon>StockPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="..\..\UI\Pharmacist\Pages\StockPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <EmbeddedResource Include="..\..\UI\Pharmacist\Pages\StockPage.resx">
+      <DependentUpon>StockPage.cs</DependentUpon>
+      <LogicalName>PharmacyManagement.UI.Pharmacist.Pages.StockPage.resources</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="..\..\UI\Pharmacist\Theme\Confirm.cs" />
+    <Compile Include="..\..\UI\Pharmacist\Theme\Fancy.cs" />
+    <Compile Include="..\..\UI\Pharmacist\Theme\Theme.cs" />
+    <Compile Include="..\..\UI\Pharmacist\Theme\Ui.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

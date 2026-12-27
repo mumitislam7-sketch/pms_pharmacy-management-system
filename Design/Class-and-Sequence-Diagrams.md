@@ -1,6 +1,6 @@
 # Pharmacy Management System — Class and Sequence Diagrams
 
-These diagrams use the current ERD and agreed workflows. They describe the planned system; they do not imply that implementation has started.
+These diagrams describe the planned system. Account types are stored in separate `Customer`, `Pharmacist`, and single-row `AdminAccount` tables.
 
 ## Class diagram
 
@@ -8,51 +8,41 @@ These diagrams use the current ERD and agreed workflows. They describe the plann
 @startuml
 skinparam classAttributeIconSize 0
 
-enum UserRole {
-  Admin
-  Pharmacist
-  User
-}
-enum PrescriptionStatus {
-  Submitted
-  InReview
-  Reviewed
-  Rejected
-}
-enum PrescriptionItemDecision {
-  Pending
-  Approved
-  Unavailable
-  Declined
-}
-enum SaleStatus {
-  PendingPayment
-  Paid
-  Fulfilled
-  Cancelled
-}
-enum PaymentStatus {
-  Pending
-  Successful
-  Failed
-}
+enum PrescriptionStatus { Submitted; InReview; Reviewed; Rejected }
+enum ItemDecision { Pending; Approved; Unavailable; Declined }
+enum SaleStatus { PendingPayment; Paid; Fulfilled; Cancelled }
+enum PaymentStatus { Pending; Successful; Failed }
 
-class User {
-  +UserId: int
+class Customer {
+  +CustomerId: int
   +FullName: string
   +Email: string
   -PasswordHash: byte[]
   -PasswordSalt: byte[]
-  +Role: UserRole
   +IsActive: bool
+}
+class Pharmacist {
+  +PharmacistId: int
+  +FullName: string
+  +Email: string
+  -PasswordHash: byte[]
+  -PasswordSalt: byte[]
+  +IsActive: bool
+}
+class AdminAccount {
+  +AdminId: byte = 1
+  +FullName: string
+  +Email: string
+  -PasswordHash: byte[]
+  -PasswordSalt: byte[]
 }
 class Medicine {
   +MedicineId: int
   +Name: string
   +Strength: string
   +DosageForm: string
-  +Description: string
   +SellingPrice: decimal
+  +IsPrescriptionRequired: bool
   +IsActive: bool
 }
 class MedicineBatch {
@@ -63,7 +53,7 @@ class MedicineBatch {
 }
 class Prescription {
   +PrescriptionId: int
-  +UserId: int
+  +CustomerId: int
   +ReviewingPharmacistId: int?
   +ImagePath: string
   +Status: PrescriptionStatus
@@ -78,83 +68,54 @@ class PrescriptionItem {
   +RequestedQuantity: int
   +QuotedUnitPrice: decimal?
   +PharmacistNote: string?
-  +Decision: PrescriptionItemDecision
+  +Decision: ItemDecision
 }
-class Cart {
-  +CartId: int
-  +UserId: int
-  +UpdatedAt: datetime
-}
-class CartItem {
-  +CartItemId: int
-  +CartId: int
-  +MedicineId: int
-  +PrescriptionItemId: int?
-  +Quantity: int
-}
-class Sale {
-  +SaleId: int
-  +UserId: int
-  +CreatedAt: datetime
-  +TotalAmount: decimal
-  +Status: SaleStatus
-}
-class SaleItem {
-  +SaleItemId: int
-  +SaleId: int
-  +MedicineId: int
-  +Quantity: int
-  +UnitPriceAtSale: decimal
-}
-class Payment {
-  +PaymentId: int
-  +SaleId: int
-  +Method: string
-  +Amount: decimal
-  +Status: PaymentStatus
-  +ProcessedAt: datetime?
-}
+class Cart { +CartId: int; +CustomerId: int }
+class CartItem { +CartItemId: int; +MedicineId: int; +Quantity: int }
+class Sale { +SaleId: int; +CustomerId: int; +TotalAmount: decimal; +Status: SaleStatus }
+class SaleItem { +SaleItemId: int; +BatchId: int; +Quantity: int; +UnitPriceAtSale: decimal }
+class Payment { +PaymentId: int; +Amount: decimal; +Status: PaymentStatus }
 
 class AuthenticationService {
-  +SignIn(email, password): User?
-  +RegisterUser(details): User
-}
-class UserManagementService {
-  +ListAccounts(): User[]
-  +CreateUser(details): User
-  +DeactivateAccount(admin, userId): void
+  +SignIn(email, password, accountType): AccountSession?
+  +RegisterCustomer(details): Customer
 }
 class PrescriptionService {
-  +Submit(user, image, items): Prescription
-  +StartReview(pharmacist, prescription): void
-  +RecordReview(pharmacist, prescription, itemDecisions): void
+  +Submit(customer, image, items): Prescription
+  +StartReview(pharmacist, prescriptionId): void
+  +RecordReview(pharmacist, review): void
+  +GetCustomerReview(customerId, prescriptionId): Prescription
+}
+class AdminManagementService {
+  +CreatePharmacist(details): Pharmacist
+  +ManageMedicineCatalog(): void
+  +ViewDashboardSummary(): DashboardSummary
 }
 class CheckoutService {
-  +CreatePendingSale(user, cart): Sale
+  +CreateSale(customer, cart): Sale
   +ProcessSimulatedPayment(sale): Payment
   +FulfillSale(sale): void
 }
 
-User "1" -- "0..1" Cart : owns
-User "1" -- "0..*" Prescription : submits
-User "0..1" -- "0..*" Prescription : reviews as pharmacist
+Customer "1" -- "0..*" Prescription : submits
+Pharmacist "0..1" -- "0..*" Prescription : reviews
 Prescription "1" *-- "1..*" PrescriptionItem
-Medicine "0..1" -- "0..*" PrescriptionItem : matched catalog item
+Medicine "0..1" -- "0..*" PrescriptionItem : catalog match
 Medicine "1" -- "0..*" MedicineBatch
+Customer "1" -- "0..1" Cart : owns
 Cart "1" *-- "0..*" CartItem
 Medicine "1" -- "0..*" CartItem
-PrescriptionItem "0..1" -- "0..1" CartItem : source
-User "1" -- "0..*" Sale : places
+Customer "1" -- "0..*" Sale : places
 Sale "1" *-- "1..*" SaleItem
-Medicine "1" -- "0..*" SaleItem
 Sale "1" -- "0..1" Payment
-
-AuthenticationService ..> User
-UserManagementService ..> User
+AdminAccount ..> AdminManagementService : authorizes
+AdminManagementService ..> Pharmacist : creates
+AuthenticationService ..> Customer
+AuthenticationService ..> Pharmacist
+AuthenticationService ..> AdminAccount
 PrescriptionService ..> Prescription
 CheckoutService ..> Cart
 CheckoutService ..> Sale
-CheckoutService ..> Payment
 @enduml
 ```
 
@@ -162,24 +123,23 @@ CheckoutService ..> Payment
 
 ```plantuml
 @startuml
-actor User
+actor "Customer / Pharmacist / Admin" as AccountHolder
 boundary LoginForm
 control AuthenticationService
-database UsersTable
+database "Customer, Pharmacist, Admin tables" as AccountTables
 
-User -> LoginForm : enter email and password
-User -> LoginForm : select Sign in
-LoginForm -> AuthenticationService : SignIn(email, password)
-AuthenticationService -> UsersTable : find active account by email
-UsersTable --> AuthenticationService : account, role, salt, hash
+AccountHolder -> LoginForm : select account type and enter email/password
+AccountHolder -> LoginForm : select Sign in
+LoginForm -> AuthenticationService : SignIn(email, password, accountType)
+AuthenticationService -> AccountTables : find active account in selected table
+AccountTables --> AuthenticationService : account id, password hash, salt
 AuthenticationService -> AuthenticationService : hash supplied password and compare
 alt credentials valid
-  AuthenticationService --> LoginForm : authenticated user and role
-  LoginForm -> LoginForm : open role-specific landing page
-  LoginForm --> User : show dashboard
+  AuthenticationService --> LoginForm : authenticated account type
+  LoginForm -> LoginForm : open matching landing page
 else credentials invalid
   AuthenticationService --> LoginForm : authentication failed
-  LoginForm --> User : show sign-in error
+  LoginForm --> AccountHolder : show sign-in error
 end
 @enduml
 ```
@@ -188,37 +148,40 @@ end
 
 ```plantuml
 @startuml
+actor Customer
 actor Pharmacist
-actor User
+boundary CustomerPage
 boundary PharmacistPage
-boundary UserPage
 control PrescriptionService
-database PrescriptionTables
+database "Customer, Pharmacist, Prescription tables" as Database
 
-Pharmacist -> PharmacistPage : open submitted prescription
-PharmacistPage -> PrescriptionService : StartReview(pharmacist, prescriptionId)
-PrescriptionService -> PrescriptionTables : load prescription and items
-PrescriptionTables --> PrescriptionService : prescription with Pending items
-PrescriptionService -> PrescriptionTables : set status InReview and reviewing pharmacist
-PrescriptionTables --> PrescriptionService : saved
-PrescriptionService --> PharmacistPage : show prescription items
-Pharmacist -> PharmacistPage : enter item decisions, prices, and notes
+Customer -> CustomerPage : submit prescription image and requested items
+CustomerPage -> PrescriptionService : Submit(customerId, image, items)
+PrescriptionService -> Database : save Prescription as Submitted and its items
+Database --> PrescriptionService : saved prescriptionId
+PrescriptionService --> CustomerPage : submission confirmation
+
+Pharmacist -> PharmacistPage : open a submitted prescription
+PharmacistPage -> PrescriptionService : StartReview(pharmacistId, prescriptionId)
+PrescriptionService -> Database : load prescription and items; set InReview
+Database --> PrescriptionService : prescription with requested items
+PrescriptionService --> PharmacistPage : show prescription and items
+Pharmacist -> PharmacistPage : enter item decision, optional price and note
 PharmacistPage -> PrescriptionService : RecordReview(review)
-PrescriptionService -> PrescriptionTables : save item decisions, prices, notes
-PrescriptionService -> PrescriptionService : derive final prescription status
+PrescriptionService -> Database : save reviewer, item decisions, prices and notes
+PrescriptionService -> PrescriptionService : derive final status
 alt at least one item approved
-  PrescriptionService -> PrescriptionTables : set prescription Reviewed
+  PrescriptionService -> Database : set prescription Reviewed
 else no items approved
-  PrescriptionService -> PrescriptionTables : set prescription Rejected
+  PrescriptionService -> Database : set prescription Rejected
 end
-PrescriptionTables --> PrescriptionService : saved
-PrescriptionService --> PharmacistPage : review complete
-User -> UserPage : open prescription result
-UserPage -> PrescriptionService : GetReview(userId, prescriptionId)
-PrescriptionService -> PrescriptionTables : load user's review and item outcomes
-PrescriptionTables --> PrescriptionService : review details
-PrescriptionService --> UserPage : notes, prices, and decisions
-UserPage --> User : display review result
+PrescriptionService --> PharmacistPage : review saved
+Customer -> CustomerPage : view prescription result
+CustomerPage -> PrescriptionService : GetCustomerReview(customerId, prescriptionId)
+PrescriptionService -> Database : verify ownership and load outcome
+Database --> PrescriptionService : item decisions, prices and notes
+PrescriptionService --> CustomerPage : return review result
+CustomerPage --> Customer : display review result
 @enduml
 ```
 
@@ -226,43 +189,32 @@ UserPage --> User : display review result
 
 ```plantuml
 @startuml
-actor User
+actor Customer
 boundary CartPage
 control CheckoutService
-database InventoryTables
-database SalesTables
+database "Inventory and Sales tables" as Database
 participant SimulatedPayment
 
-User -> CartPage : select checkout
-CartPage -> CheckoutService : CreatePendingSale(userId, cartId)
-CheckoutService -> InventoryTables : check available quantities and prices
-InventoryTables --> CheckoutService : available batches
-CheckoutService -> CheckoutService : get catalog price or approved prescription quote
-alt items available
-  CheckoutService -> SalesTables : create Sale(PendingPayment) and SaleItems
-  SalesTables --> CheckoutService : saleId and total amount
-  CheckoutService --> CartPage : show total and simulated payment options
-  User -> CartPage : confirm payment
+Customer -> CartPage : select checkout
+CartPage -> CheckoutService : CreateSale(customerId, cartId)
+CheckoutService -> Database : recheck eligible stock and prices
+Database --> CheckoutService : available batches and price sources
+alt all quantities available
+  CheckoutService -> Database : create PendingPayment sale and sale items
+  CheckoutService --> CartPage : show total and payment option
+  Customer -> CartPage : confirm simulated payment
   CartPage -> CheckoutService : ProcessSimulatedPayment(saleId)
   CheckoutService -> SimulatedPayment : process test payment
   SimulatedPayment --> CheckoutService : success or failure
   alt payment succeeds
-    CheckoutService -> SalesTables : record Successful payment and set sale Paid
-    CheckoutService -> InventoryTables : reduce quantities from eligible batches
-    CheckoutService -> SalesTables : set sale Fulfilled
+    CheckoutService -> Database : record payment, decrement batches, fulfill sale
     CheckoutService --> CartPage : show order confirmation
   else payment fails
-    CheckoutService -> SalesTables : record Failed payment; keep sale PendingPayment
+    CheckoutService -> Database : record failed attempt; keep sale PendingPayment
     CheckoutService --> CartPage : offer retry or cancel
   end
-else one or more items unavailable
-  CheckoutService --> CartPage : show unavailable quantities; do not create sale
+else stock unavailable
+  CheckoutService --> CartPage : show unavailable quantities
 end
 @enduml
 ```
-
-## Design points to confirm during implementation planning
-
-- Sale item prices are snapshots taken when the sale is created, so later catalog price changes do not rewrite past sales.
-- Stock is reduced only after a successful simulated payment. The implementation should reserve/recheck stock during checkout to avoid overselling if multiple users check out at the same time.
-- Pharmacist quotes are stored on prescription items; adding an approved item to a cart uses that quote, subject to stock validation.

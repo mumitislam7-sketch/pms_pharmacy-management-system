@@ -1,6 +1,6 @@
 using System;
 using System.Windows.Forms;
-using PharmacyManagement.UI;
+using PharmacyApp.UI;
 
 namespace PharmacyManagement
 {

@@ -1,59 +1,50 @@
 # Pharmacy Management System — Workflows and Use Cases
 
-These diagrams reflect the agreed first-version roles and status rules. They are source diagrams in PlantUML format, so they can be rendered later or edited as requirements change.
+These diagrams use the agreed Customer, Pharmacist, and single Admin account design. The Admin account is initialized in SQL; Customers self-register; Admin creates Pharmacist accounts.
 
 ## Use case diagram
 
 ```plantuml
 @startuml
 left to right direction
-actor User
+actor Customer
 actor Pharmacist
 actor Admin
 
 rectangle "Pharmacy Management System" {
-  usecase "Register account" as UC_Register
-  usecase "Sign in" as UC_Login
-  usecase "Browse medicines" as UC_Browse
-  usecase "Manage cart" as UC_Cart
-  usecase "Submit prescription" as UC_Submit
-  usecase "View prescription review" as UC_ViewReview
-  usecase "Place order" as UC_Order
-  usecase "Make simulated payment" as UC_Pay
-
-  usecase "Review prescriptions" as UC_Review
-  usecase "Set item price and note" as UC_Quote
-  usecase "Update medicine stock" as UC_Stock
-
-  usecase "Create pharmacist account" as UC_CreatePharmacist
-  usecase "View user accounts" as UC_ViewUsers
-  usecase "Add user account" as UC_AddUser
-  usecase "Deactivate non-admin account" as UC_DeactivateUser
-  usecase "Manage medicine catalog" as UC_Medicines
-  usecase "View users, inventory, and sales" as UC_Reports
+  usecase "Create Customer account" as Register
+  usecase "Sign in" as Login
+  usecase "Browse and search medicines" as Browse
+  usecase "Manage cart" as Cart
+  usecase "Submit prescription" as SubmitRx
+  usecase "View prescription review" as ViewRx
+  usecase "Checkout and simulated payment" as Checkout
+  usecase "Review prescriptions" as ReviewRx
+  usecase "Record item decision, price, and note" as RecordReview
+  usecase "Update stock batches" as Stock
+  usecase "Create Pharmacist account" as CreatePharmacist
+  usecase "Manage medicine catalog" as Catalog
+  usecase "View Customer accounts" as Accounts
+  usecase "View dashboard totals" as Dashboard
 }
 
-User --> UC_Register
-User --> UC_Login
-User --> UC_Browse
-User --> UC_Cart
-User --> UC_Submit
-User --> UC_ViewReview
-User --> UC_Order
-User --> UC_Pay
-
-Pharmacist --> UC_Login
-Pharmacist --> UC_Review
-Pharmacist --> UC_Quote
-Pharmacist --> UC_Stock
-
-Admin --> UC_Login
-Admin --> UC_CreatePharmacist
-Admin --> UC_ViewUsers
-Admin --> UC_AddUser
-Admin --> UC_DeactivateUser
-Admin --> UC_Medicines
-Admin --> UC_Reports
+Customer --> Register
+Customer --> Login
+Customer --> Browse
+Customer --> Cart
+Customer --> SubmitRx
+Customer --> ViewRx
+Customer --> Checkout
+Pharmacist --> Login
+Pharmacist --> ReviewRx
+Pharmacist --> RecordReview
+Pharmacist --> Stock
+Admin --> Login
+Admin --> CreatePharmacist
+Admin --> Catalog
+Admin --> Accounts
+Admin --> Dashboard
+ReviewRx .> RecordReview : <<include>>
 @enduml
 ```
 
@@ -62,28 +53,27 @@ Admin --> UC_Reports
 ```plantuml
 @startuml
 start
-:User uploads prescription and submits;
-:System saves prescription as Submitted;
+:Customer uploads prescription and submits requested items;
+:Save Prescription as Submitted;
 :Pharmacist opens a submitted prescription;
-:System sets status to InReview;
-:Pharmacist reviews each requested item;
-if (Item can be supplied?) then (yes)
-  :Pharmacist selects matching medicine;
-  :Pharmacist enters quoted price and note;
-  :Set item decision to Approved;
-else (no)
-  :Pharmacist records reason or note;
-  :Set item decision to Unavailable or Declined;
-endif
+:Set status to InReview and record reviewing Pharmacist;
+repeat
+  :Review one requested medicine item;
+  if (Can supply this item?) then (yes)
+    :Match catalog Medicine;
+    :Enter optional quoted price and note;
+    :Set item decision to Approved;
+  else (no)
+    :Record note or reason;
+    :Set item decision to Unavailable or Declined;
+  endif
+repeat while (More items to review?) is (yes)
 if (At least one item approved?) then (yes)
-  :Set prescription status to Reviewed;
-  :Notify user of review result;
-  :User views notes and approved item prices;
-  :User may add approved items to cart;
+  :Set Prescription status to Reviewed;
 else (no)
-  :Set prescription status to Rejected;
-  :Notify user of rejection and notes;
+  :Set Prescription status to Rejected;
 endif
+:Customer views review result and item decisions;
 stop
 @enduml
 ```
@@ -93,30 +83,28 @@ stop
 ```plantuml
 @startuml
 start
-:User reviews cart;
+:Customer reviews cart;
 if (Cart has items?) then (yes)
-  :System checks medicine availability;
-  if (All requested quantities available?) then (yes)
-    :System calculates total and creates Sale as PendingPayment;
-    :User confirms simulated payment;
+  :Check active medicines and unexpired batch stock;
+  if (All quantities available?) then (yes)
+    :Calculate total and create Sale as PendingPayment;
+    :Customer confirms simulated payment;
     if (Payment succeeds?) then (yes)
       :Record payment as Successful;
-      :Set Sale status to Paid;
-      :Reduce stock for purchased quantities;
-      :Fulfill order;
-      :Set Sale status to Fulfilled;
+      :Reduce selected batch quantities;
+      :Mark sale Paid, then Fulfilled;
       :Clear purchased cart items;
     else (no)
-      :Record payment as Failed;
-      :Keep Sale as PendingPayment;
-      :Show retry or cancel option;
+      :Record payment failure;
+      :Keep sale PendingPayment;
+      :Offer retry or cancel;
     endif
   else (no)
     :Show unavailable quantities;
-    :User updates cart;
+    :Customer updates cart;
   endif
 else (no)
-  :Ask user to add medicines;
+  :Ask Customer to add medicines;
 endif
 stop
 @enduml
@@ -126,16 +114,16 @@ stop
 
 ```plantuml
 @startuml
-[*] --> Submitted : user submits
-Submitted --> InReview : pharmacist starts review
-InReview --> Reviewed : review completed / at least one item approved
-InReview --> Rejected : review completed / no items approved
+[*] --> Submitted : Customer submits
+Submitted --> InReview : Pharmacist starts review
+InReview --> Reviewed : at least one item approved
+InReview --> Rejected : no items approved
 Reviewed --> [*]
 Rejected --> [*]
 @enduml
 ```
 
-Prescription item decisions are tracked separately: `Pending` can transition to `Approved`, `Unavailable`, or `Declined` during review. A reviewed prescription can therefore contain a mix of approved and unavailable/declined items.
+The prescription state diagram is useful because it shows the review lifecycle. Each `PrescriptionItem` also has its own decision: `Pending`, `Approved`, `Unavailable`, or `Declined`. This allows a prescription to be reviewed while only some requested items are available.
 
 ## State diagram — sale and payment
 
@@ -143,25 +131,12 @@ Prescription item decisions are tracked separately: `Pending` can transition to 
 @startuml
 [*] --> PendingPayment : checkout creates sale
 PendingPayment --> Paid : simulated payment succeeds
-PendingPayment --> PendingPayment : simulated payment fails / retry
-PendingPayment --> Cancelled : user cancels before payment
+PendingPayment --> PendingPayment : payment fails; retry
+PendingPayment --> Cancelled : Customer cancels before payment
 Paid --> Fulfilled : order supplied
 Fulfilled --> [*]
 Cancelled --> [*]
 @enduml
 ```
 
-Payment has its own status (`Pending`, `Successful`, `Failed`) associated with the sale. A failed attempt leaves the sale in `PendingPayment`, allowing a retry. In this first version, cancellation is only supported before payment and paid orders have no refund workflow.
-
-## Rules captured by these workflows
-
-- Only users submit prescriptions and place orders.
-- Only pharmacists review prescriptions and enter item notes or quoted prices.
-- A user can add approved prescription items to the cart after reviewing the pharmacist's response.
-- Stock is checked at checkout and reduced only after successful payment.
-- The admin creates pharmacist accounts and manages catalog access; admin reporting reads from the operational tables.
-- Payment is simulated; no external payment service is part of this scope.
-
-## Next design artifacts
-
-The next diagrams are a class diagram for the main entities/services and sequence diagrams for sign-in, prescription review, and checkout. They will be based on the ERD and workflows in this folder.
+Payment uses its own status (`Pending`, `Successful`, or `Failed`). Payment is simulated for the course project; refunds after a paid sale are outside this first version.

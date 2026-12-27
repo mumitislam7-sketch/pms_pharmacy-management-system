@@ -1,20 +1,23 @@
-﻿using System;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using PharmacyApp.Core.Models;
+using PharmacyApp.Core.Services;
 
 namespace PharmacyManagement.UI.Pharmacist.Pages
 {
     public partial class StockPage : UserControl
     {
+        private readonly InventoryService inventory = new InventoryService();
+        private bool busy;
+
         public StockPage()
         {
             InitializeComponent();
-
-            // Make the table columns
             stockGrid.Columns.Add("medicine", "Medicine");
             stockGrid.Columns.Add("stock", "Stock");
             stockGrid.Columns.Add("status", "Status");
-
-            // Table look
             stockGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             stockGrid.AllowUserToAddRows = false;
             stockGrid.ReadOnly = true;
@@ -23,84 +26,110 @@ namespace PharmacyManagement.UI.Pharmacist.Pages
             stockGrid.ThemeStyle.HeaderStyle.ForeColor = Theme.Text;
             stockGrid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.PrimaryTint;
             stockGrid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.Text;
-
-            // Sample medicines. The backend will give real ones later.
-            AddMedicine("Paracetamol 500 mg", 8);
-            AddMedicine("Amoxicillin 250 mg", 40);
-            AddMedicine("Cetirizine 10 mg", 65);
-
-            restockButton.Click += restockButton_Click;
             addMedicineButton.Click += addMedicineButton_Click;
+            restockButton.Click += restockButton_Click;
+            Load += async (s, e) => await RefreshInventory();
         }
 
-        // Adds one row to the table
-        void AddMedicine(string name, int quantity)
+        public async Task RefreshInventory()
         {
-            int index = stockGrid.Rows.Add(name, quantity, "");
-            UpdateStatus(stockGrid.Rows[index]);
+            if (busy) return;
+            busy = true;
+            try
+            {
+                var medicines = await Task.Run(() => inventory.GetAll());
+                if (IsDisposed) return;
+                stockGrid.Rows.Clear();
+                foreach (Medicine medicine in medicines)
+                {
+                    int index = stockGrid.Rows.Add(medicine.Name, medicine.StockQuantity, "");
+                    var row = stockGrid.Rows[index];
+                    row.Tag = medicine.MedicineId;
+                    UpdateStatus(row, medicine);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) MessageBox.Show(this, ex.Message, "Inventory");
+            }
+            finally { busy = false; }
         }
 
-        // Less than 10 in stock means "Low"
-        void UpdateStatus(DataGridViewRow row)
+        private void UpdateStatus(DataGridViewRow row, Medicine medicine)
         {
-            int quantity = (int)row.Cells["stock"].Value;
-            DataGridViewCell status = row.Cells["status"];
-
-            if (quantity < 10)
-            {
-                status.Value = "Low";
-                status.Style.BackColor = Theme.DangerTint;
-                status.Style.ForeColor = Theme.DangerText;
-            }
-            else
-            {
-                status.Value = "OK";
-                status.Style.BackColor = Theme.SuccessTint;
-                status.Style.ForeColor = Theme.SuccessText;
-            }
-
-            // Keep the same colours when the row is selected
+            var status = row.Cells["status"];
+            bool warning = medicine.IsExpired || !medicine.IsInStock || medicine.IsLowStock;
+            status.Value = medicine.IsExpired ? "Expired" : !medicine.IsInStock ? "Out of stock" : medicine.IsLowStock ? "Low" : "OK";
+            status.Style.BackColor = warning ? Theme.DangerTint : Theme.SuccessTint;
+            status.Style.ForeColor = warning ? Theme.DangerText : Theme.SuccessText;
             status.Style.SelectionBackColor = status.Style.BackColor;
             status.Style.SelectionForeColor = status.Style.ForeColor;
         }
 
-        // The designer needs this method
-        void StockPage_Load(object sender, EventArgs e)
+        private async void addMedicineButton_Click(object sender, EventArgs e)
         {
-        }
-
-        void addMedicineButton_Click(object sender, EventArgs e)
-        {
-            Dialogs.MedicineForm popup = new Dialogs.MedicineForm();
-
-            if (popup.ShowDialog() == DialogResult.OK)
+            if (busy) return;
+            using (var popup = new Dialogs.MedicineForm())
             {
-                AddMedicine(popup.MedicineName, popup.Quantity);
+                if (popup.ShowDialog(this) != DialogResult.OK) return;
+                var medicine = new Medicine
+                {
+                    Name = popup.MedicineName,
+                    GenericName = popup.MedicineName,
+                    Category = "Other",
+                    StockQuantity = popup.Quantity,
+                    ReorderLevel = 10,
+                    UnitPrice = popup.UnitPrice,
+                    ExpiryDate = popup.ExpiryDate,
+                    IsAntibiotic = popup.IsAntibiotic,
+                    IsActive = true
+                };
+                await ApplyChange(() => inventory.AddMedicine(medicine));
             }
         }
-        void restockButton_Click(object sender, EventArgs e)
-        {
-            // The row the user clicked on
-            DataGridViewRow row = stockGrid.CurrentRow;
 
-            if (row == null)
+        private async void restockButton_Click(object sender, EventArgs e)
+        {
+            if (busy) return;
+            var row = stockGrid.CurrentRow;
+            if (row == null || !(row.Tag is int))
             {
-                MessageBox.Show("Choose a medicine first.");
+                MessageBox.Show(this, "Choose a medicine first.");
                 return;
             }
-
-            Dialogs.RestockForm popup = new Dialogs.RestockForm();
-
-            if (popup.ShowDialog() == DialogResult.OK)
+            int id = (int)row.Tag;
+            using (var popup = new Dialogs.RestockForm())
             {
-                row.Cells["stock"].Value = (int)row.Cells["stock"].Value + popup.Amount;
-                UpdateStatus(row);
+                if (popup.ShowDialog(this) == DialogResult.OK)
+                {
+                    int amount = popup.Amount;
+                    await ApplyChange(() => inventory.Restock(id, amount));
+                }
             }
         }
 
-        // The designer needs this method, so keep it even though it is empty
-        void stockGrid_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private async Task ApplyChange(Func<ValidationResult> change)
         {
+            busy = true;
+            addMedicineButton.Enabled = restockButton.Enabled = false;
+            try
+            {
+                var result = await Task.Run(change);
+                if (!IsDisposed) MessageBox.Show(this, result.Message ?? "Done.", "Inventory");
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) MessageBox.Show(this, ex.Message, "Inventory");
+            }
+            finally
+            {
+                busy = false;
+                addMedicineButton.Enabled = restockButton.Enabled = true;
+            }
+            if (!IsDisposed) await RefreshInventory();
         }
+
+        void StockPage_Load(object sender, EventArgs e) { }
+        void stockGrid_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
     }
 }

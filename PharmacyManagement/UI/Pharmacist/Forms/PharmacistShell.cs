@@ -14,11 +14,31 @@ namespace PharmacyManagement.UI.Pharmacist.Forms
         Pages.StockPage stock = new Pages.StockPage();
 
         Pages.HistoryPage history = new Pages.HistoryPage();
+        private global::PharmacyApp.UI.RequestsPage requests;
+        private readonly Label toast = new Label();
+        private readonly System.Windows.Forms.Timer toastTimer = new System.Windows.Forms.Timer();
 
         public PharmacistShell()
         {
             InitializeComponent();
+            global::PharmacyApp.UI.FormIcon.Apply(this);
             MakeGradientSidebar();
+
+            var backButton = new Guna2Button
+            {
+                Text = "← Back",
+                Size = new Size(180, 40),
+                Location = new Point(20, 625),
+                BorderRadius = 8,
+                FillColor = Theme.PrimaryDark,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Anchor = AnchorStyles.Left | AnchorStyles.Bottom
+            };
+            backButton.Click += (s, e) => Close();
+            sidebarPanel.Controls.Add(backButton);
+            backButton.BringToFront();
 
             // Number on the Requests badge (sample)
             requestsBadge.Text = "3";
@@ -28,6 +48,20 @@ namespace PharmacyManagement.UI.Pharmacist.Forms
             requestsBadge.TextAlign = HorizontalAlignment.Center;
             requestsBadge.BackColor = Color.Transparent;
 
+            requests = new global::PharmacyApp.UI.RequestsPage(this);
+            toast.Dock = DockStyle.Bottom;
+            toast.Height = 38;
+            toast.TextAlign = ContentAlignment.MiddleCenter;
+            toast.BackColor = Theme.PrimaryDark;
+            toast.ForeColor = Color.White;
+            toast.Visible = false;
+            toastTimer.Interval = 3000;
+            toastTimer.Tick += (s, e) => { toastTimer.Stop(); toast.Visible = false; };
+            Controls.Add(toast);
+            toast.BringToFront();
+            FormClosed += (s, e) => toastTimer.Dispose();
+
+            AddPage(requests);
             AddPage(dashboard);
             AddPage(newSale);
             AddPage(stock);
@@ -74,15 +108,31 @@ namespace PharmacyManagement.UI.Pharmacist.Forms
             Fancy.Decorate(page);
         }
 
-        void menuButton_Click(object sender, EventArgs e)
+        async void menuButton_Click(object sender, EventArgs e)
         {
             Guna2Button clicked = (Guna2Button)sender;
             Highlight(clicked);
 
-            if (clicked == dashboardButton) dashboard.BringToFront();
-            if (clicked == newSaleButton) newSale.BringToFront();
-            if (clicked == stockButton) stock.BringToFront();
-            if (clicked == historyButton) history.BringToFront();
+            if (clicked == requestsButton) requests.BringToFront();
+            if (clicked == dashboardButton) { dashboard.BringToFront(); await dashboard.RefreshDashboard(); }
+            if (clicked == newSaleButton) { newSale.BringToFront(); await newSale.RefreshMedicines(); }
+            if (clicked == stockButton) { stock.BringToFront(); await stock.RefreshInventory(); }
+            if (clicked == historyButton) { history.BringToFront(); await history.RefreshHistory(); }
+        }
+
+        public void UpdatePendingBadge(int count)
+        {
+            requestsBadge.Text = count.ToString();
+        }
+
+        public void ShowToast(string message)
+        {
+            if (IsDisposed) return;
+            toastTimer.Stop();
+            toast.Text = message;
+            toast.Visible = true;
+            toast.BringToFront();
+            toastTimer.Start();
         }
 
         // The selected button is darker, the others are see-through

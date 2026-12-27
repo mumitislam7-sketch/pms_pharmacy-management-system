@@ -1,87 +1,61 @@
-﻿using System;
+using System;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using PharmacyApp.Core.Services;
 
 namespace PharmacyManagement.UI.Pharmacist.Pages
 {
     public partial class HistoryPage : UserControl
     {
+        private readonly OrderService orders = new OrderService();
+        private int requestVersion;
+
         public HistoryPage()
         {
             InitializeComponent();
-
-            // Table columns
             historyGrid.Columns.Add("date", "Date");
             historyGrid.Columns.Add("medicine", "Medicine");
             historyGrid.Columns.Add("channel", "Channel");
             historyGrid.Columns.Add("tracking", "Tracking number");
-
-            // Table look
             historyGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             historyGrid.AllowUserToAddRows = false;
             historyGrid.ReadOnly = true;
             historyGrid.ColumnHeadersHeight = 36;
             historyGrid.ThemeStyle.HeaderStyle.BackColor = Theme.PrimaryTint;
             historyGrid.ThemeStyle.HeaderStyle.ForeColor = Theme.Text;
-            historyGrid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.PrimaryTint;
-            historyGrid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.Text;
-
-            // Drop-down choices
-            periodBox.Items.Add("Today");
-            periodBox.Items.Add("Last 7 days");
-            periodBox.Items.Add("Last 30 days");
-            periodBox.SelectedIndexChanged += periodBox_SelectedIndexChanged;
+            periodBox.Items.AddRange(new object[] { "Today", "Last 7 days", "Last 30 days" });
             periodBox.SelectedIndex = 0;
-
-            ShowSales();
+            periodBox.SelectedIndexChanged += async (s, e) => await RefreshHistory();
+            Load += async (s, e) => await RefreshHistory();
         }
 
-        void periodBox_SelectedIndexChanged(object sender, EventArgs e)
+        public async Task RefreshHistory()
         {
-            ShowSales();
-        }
-
-        void ShowSales()
-        {
-            historyGrid.Rows.Clear();
-
-            // How many days back to show
-            int days = 0;
-            if (periodBox.SelectedIndex == 1) days = 7;
-            if (periodBox.SelectedIndex == 2) days = 30;
-
-            // Sample sales: how many days ago, medicine, channel, tracking number
-            AddSale(days, 0, "Paracetamol 500 mg", "Counter", "-");
-            AddSale(days, 0, "Amoxicillin 250 mg", "Online", "RX-1001");
-            AddSale(days, 3, "Cetirizine 10 mg", "Counter", "-");
-            AddSale(days, 20, "Amoxicillin 250 mg", "Counter", "RX-1002");
-        }
-
-        // Adds the sale only if it is inside the chosen period
-        void AddSale(int days, int daysAgo, string medicine, string channel, string tracking)
-        {
-            if (daysAgo > days)
+            int version = ++requestVersion;
+            int days = periodBox.SelectedIndex == 1 ? 6 : periodBox.SelectedIndex == 2 ? 29 : 0;
+            DateTime today = DateTime.Today;
+            try
             {
-                return;
+                var sales = await Task.Run(() => orders.GetSalesHistory(today.AddDays(-days), today));
+                if (IsDisposed || version != requestVersion) return;
+                historyGrid.Rows.Clear();
+                foreach (var sale in sales)
+                {
+                    string date = (sale.ProcessedAt ?? sale.CreatedAt).ToString("dd MMM yyyy");
+                    string channel = sale.CustomerId.HasValue ? "Online" : "Counter";
+                    foreach (var item in sale.Items)
+                    {
+                        int index = historyGrid.Rows.Add(date, item.MedicineName + " × " + item.Quantity,
+                            channel, sale.TrackingNumber ?? "-");
+                        historyGrid.Rows[index].Cells["channel"].Style.BackColor =
+                            channel == "Online" ? Theme.InfoTint : Theme.SuccessTint;
+                    }
+                }
             }
-
-            string date = DateTime.Today.AddDays(-daysAgo).ToString("dd MMM yyyy");
-            int index = historyGrid.Rows.Add(date, medicine, channel, tracking);
-
-            // Online and Counter get different colours
-            DataGridViewCell cell = historyGrid.Rows[index].Cells["channel"];
-            if (channel == "Online")
-                cell.Style.BackColor = Theme.InfoTint;
-            else
-                cell.Style.BackColor = Theme.SuccessTint;
+            catch (Exception ex) { if (!IsDisposed && version == requestVersion) MessageBox.Show(this, ex.Message, "Sales history"); }
         }
 
-        void guna2DataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-        }
-
-        // The designer may need this method
-        void HistoryPage_Load(object sender, EventArgs e)
-        {
-        }
+        void guna2DataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+        void HistoryPage_Load(object sender, EventArgs e) { }
     }
 }
